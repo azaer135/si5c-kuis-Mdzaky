@@ -1,4 +1,4 @@
-const model = require("../models-mahasiswaModel/model");
+const model = require("../models-siswaModel/model");
 const JENIS_VALID = ["akademik", "olahraga", "seni", "sosial"];
 
 function makeError(message, status = 400) {

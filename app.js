@@ -2,6 +2,8 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const mongoose = require("mongoose");
+
 const logger = require("./middleware/logger");
 const organizationRoutes = require("./route/route");
 const { notFound, errorHandler } = require("./middleware/error");
@@ -40,5 +42,25 @@ app.use(errorHandler);
 if (require.main === module) {
   app.listen(PORT, () => console.log(`Server berjalan di http://localhost:${PORT}`));
 }
+
+// Koneksi MongoDB dan menjalankan server
+const MONGODB_URI = process.env.MONGODB_URI;
+
+
+mongoose
+  .connect(MONGODB_URI)
+  .then(() => {
+    console.log("Berhasil terhubung ke MongoDB");
+
+    app.listen(PORT, () => {
+      console.log(`Server berjalan di http://localhost:${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error(
+      "Gagal terhubung ke MongoDB:",
+      error.message
+    );
+  });
 
 module.exports = app;
