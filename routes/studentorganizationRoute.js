@@ -1,5 +1,5 @@
 const express = require("express");
-const controller = require("../controller/controller");
+const controller = require("../controller/studentOrganiztioncontroller");
 const cekApiKey = require("../middleware/apikey");
 const router = express.Router();
 

@@ -1,4 +1,4 @@
-const model = require("../models-siswaModel/model");
+const model = require("../model/StudentOrganization");
 const JENIS_VALID = ["akademik", "olahraga", "seni", "sosial"];
 
 function makeError(message, status = 400) {
@@ -32,41 +32,43 @@ function parseId(value) {
   return id;
 }
 
-function getAll(req, res) {
-  res.status(200).json(model.getAll(req.query.jenis));
+async function getAll(req, res, next) {
+  try {
+    res.status(200).json(await model.getAll(req.query.jenis));
+  } catch (error) { next(error); }
 }
 
-function getById(req, res, next) {
+async function getById(req, res, next) {
   try {
     const id = parseId(req.params.id);
-    const item = model.getById(id);
+    const item = await model.getById(id);
     if (!item) throw makeError(`Data organisasi mahasiswa dengan id ${id} tidak ditemukan`, 404);
     res.status(200).json(item);
   } catch (error) { next(error); }
 }
 
-function create(req, res, next) {
+async function create(req, res, next) {
   try {
     validasiBody(req.body);
-    const item = model.create(req.body);
+    const item = await model.create(req.body);
     res.status(201).json({ status: "success", message: "Data organisasi mahasiswa berhasil ditambahkan", data: item });
   } catch (error) { next(error); }
 }
 
-function update(req, res, next) {
+async function update(req, res, next) {
   try {
     const id = parseId(req.params.id);
-    if (!model.getById(id)) throw makeError(`Data organisasi mahasiswa dengan id ${id} tidak ditemukan`, 404);
     validasiBody(req.body);
-    const item = model.update(id, req.body);
+    const item = await model.update(id, req.body);
+    if (!item) throw makeError(`Data organisasi mahasiswa dengan id ${id} tidak ditemukan`, 404);
     res.status(200).json({ status: "success", message: `Data organisasi mahasiswa dengan id ${id} berhasil diperbarui`, data: item });
   } catch (error) { next(error); }
 }
 
-function remove(req, res, next) {
+async function remove(req, res, next) {
   try {
     const id = parseId(req.params.id);
-    if (!model.remove(id)) throw makeError(`Data organisasi mahasiswa dengan id ${id} tidak ditemukan`, 404);
+    if (!await model.remove(id)) throw makeError(`Data organisasi mahasiswa dengan id ${id} tidak ditemukan`, 404);
     res.status(200).json({ status: "success", message: `Data organisasi mahasiswa dengan id ${id} berhasil dihapus`, data: null });
   } catch (error) { next(error); }
 }

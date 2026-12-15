@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
 // const prodi = [
-//   { _id: '1', kode: 'AK', nama: 'Sistem Informasi' },
-//   { _id: '2', kode: 'OL', nama: 'Teknik Informatika' },
-//   { _id: '3', kode: 'TE', nama: 'Teknik Elektro'},
+//   { _id: '1', kode: 'AK', nama: 'Akademik' },
+//   { _id: '2', kode: 'OL', nama: 'Olahraga' },
+//   { _id: '3', kode: 'SE', nama: 'Seni'},
 // ];
 
 function TabelProdi({ data }) {
