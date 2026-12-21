@@ -1,17 +1,19 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
-  username: {
-    type: String,
-    required: [true, 'username wajib diisi'],
-    unique: true,
-    trim: true,
-    lowercase: true,
-    minlength: [3, 'username minimal 3 karakter'],
-  },
-  // select: false -> hash tidak ikut terbaca kecuali diminta dengan .select('+password')
-  password: { type: String, required: true, select: false },
-  createdAt: { type: Date, default: Date.now },
+  id: { type: String, required: true, unique: true, trim: true, uppercase: true },
+  nama: { type: String, required: true, trim: true },
+  kelas: { type: String, required: true, trim: true },
+  createdAt: { type: Date, default: Date.now }
+}, {
+  collection: "users",
+  versionKey: false
 });
 
-module.exports = mongoose.model('User', userSchema);
+const User = mongoose.model("User", userSchema);
+
+async function initialize() {
+  await User.createIndexes();
+}
+
+module.exports = { User, initialize };

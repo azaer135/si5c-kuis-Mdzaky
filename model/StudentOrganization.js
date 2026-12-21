@@ -34,24 +34,14 @@ function toPublicOrganization(document) {
 }
 
 async function initialize() {
-  const collectionName = StudentOrganization.collection.collectionName;
-  const collectionExists = await mongoose.connection.db
-    .listCollections({ name: collectionName }, { nameOnly: true })
-    .hasNext();
-
-  if (!collectionExists) {
-    await StudentOrganization.createCollection();
-  }
   await StudentOrganization.createIndexes();
-
   if (await StudentOrganization.countDocuments() === 0) {
     await StudentOrganization.insertMany(initialOrganizations);
   }
 }
 
 async function getAll(jenis) {
-  const filter = jenis ? { jenis } : {};
-  const documents = await StudentOrganization.find(filter).sort({ id: 1 }).lean();
+  const documents = await StudentOrganization.find(jenis ? { jenis } : {}).sort({ id: 1 }).lean();
   return documents.map(toPublicOrganization);
 }
 
@@ -93,4 +83,22 @@ async function remove(id) {
   return result.deletedCount > 0;
 }
 
-module.exports = { initialize, getAll, getById, create, update, remove };
+async function join(id) {
+  const document = await StudentOrganization.findOneAndUpdate(
+    { id },
+    { $inc: { jumlahAnggota: 1 } },
+    { new: true, runValidators: true }
+  );
+  return toPublicOrganization(document);
+}
+
+async function leave(id) {
+  const document = await StudentOrganization.findOneAndUpdate(
+    { id, jumlahAnggota: { $gt: 0 } },
+    { $inc: { jumlahAnggota: -1 } },
+    { new: true, runValidators: true }
+  );
+  return toPublicOrganization(document);
+}
+
+module.exports = { initialize, getAll, getById, create, update, remove, join, leave };

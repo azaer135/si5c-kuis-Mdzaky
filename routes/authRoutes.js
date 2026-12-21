@@ -1,9 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const c = require('../controllers/authController');
-const cekApiKey = require('../middlewares/cekApiKey');
+const controller = require('../controller/authController');
 
-router.get('/', c.getAll);
-router.post('/', cekApiKey, c.create);
+router.post('/register', controller.register);
+router.post('/login', controller.login);
 
 module.exports = router;

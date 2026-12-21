@@ -7,8 +7,9 @@ function makeError(message, status = 400) {
   return error;
 }
 
-function validasiBody(body) {
+function validateBody(body) {
   const { nama, jenis, ketua, tahunBerdiri, jumlahAnggota } = body || {};
+
   if (typeof nama !== "string" || !nama.trim() ||
       typeof jenis !== "string" || !jenis.trim() ||
       typeof ketua !== "string" || !ketua.trim() ||
@@ -28,7 +29,9 @@ function validasiBody(body) {
 
 function parseId(value) {
   const id = Number(value);
-  if (!Number.isInteger(id) || id < 1) throw makeError("ID harus berupa bilangan bulat positif", 400);
+  if (!Number.isInteger(id) || id < 1) {
+    throw makeError("ID harus berupa bilangan bulat positif", 400);
+  }
   return id;
 }
 
@@ -49,7 +52,7 @@ async function getById(req, res, next) {
 
 async function create(req, res, next) {
   try {
-    validasiBody(req.body);
+    validateBody(req.body);
     const item = await model.create(req.body);
     res.status(201).json({ status: "success", message: "Data organisasi mahasiswa berhasil ditambahkan", data: item });
   } catch (error) { next(error); }
@@ -58,7 +61,7 @@ async function create(req, res, next) {
 async function update(req, res, next) {
   try {
     const id = parseId(req.params.id);
-    validasiBody(req.body);
+    validateBody(req.body);
     const item = await model.update(id, req.body);
     if (!item) throw makeError(`Data organisasi mahasiswa dengan id ${id} tidak ditemukan`, 404);
     res.status(200).json({ status: "success", message: `Data organisasi mahasiswa dengan id ${id} berhasil diperbarui`, data: item });
@@ -73,4 +76,22 @@ async function remove(req, res, next) {
   } catch (error) { next(error); }
 }
 
-module.exports = { getAll, getById, create, update, remove };
+async function join(req, res, next) {
+  try {
+    const id = parseId(req.params.id);
+    const item = await model.join(id);
+    if (!item) throw makeError(`Data organisasi mahasiswa dengan id ${id} tidak ditemukan`, 404);
+    res.status(200).json({ status: "success", message: "Berhasil bergabung", data: item });
+  } catch (error) { next(error); }
+}
+
+async function leave(req, res, next) {
+  try {
+    const id = parseId(req.params.id);
+    const item = await model.leave(id);
+    if (!item) throw makeError(`Data organisasi mahasiswa dengan id ${id} tidak ditemukan`, 404);
+    res.status(200).json({ status: "success", message: "Berhasil keluar", data: item });
+  } catch (error) { next(error); }
+}
+
+module.exports = { getAll, getById, create, update, remove, join, leave };
