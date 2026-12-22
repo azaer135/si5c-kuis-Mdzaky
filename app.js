@@ -68,7 +68,13 @@ async function startServer() {
     throw new Error("MONGODB_URI atau DB_URI belum diatur pada file .env");
   }
 
-  const databaseName = process.env.MONGODB_DB || "dzaky";
+  let databaseFromUri = "";
+  try {
+    databaseFromUri = decodeURIComponent(new URL(mongoUri).pathname.replace(/^\/+/, "").split("/")[0] || "");
+  } catch {
+    // Let Mongoose report malformed connection strings with its normal error.
+  }
+  const databaseName = process.env.MONGODB_DB || databaseFromUri || "dzaky";
   await mongoose.connect(mongoUri, { dbName: databaseName });
   await require("./model/AuthSession").initialize();
   await require("./model/Membership").initialize();

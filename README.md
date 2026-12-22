@@ -317,14 +317,7 @@ Data sekarang disimpan permanen pada MongoDB dan tidak kembali ke data awal hany
 Seluruh operasi mutasi `POST`, `PUT`, dan `DELETE` pada `/student-organizations`, termasuk join dan leave, memerlukan header:
 
 ```text
-x-api-key: alamak_12
-```
-
-Contoh penggunaan:
-
-```text
-POST /student-organizations
-x-api-key: alamak_12
+x-api-key: <nilai API_KEY pada .env>
 ```
 
 Tanpa API key atau dengan API key salah, server mengembalikan status **401**.
@@ -351,3 +344,22 @@ middleware/
 - `routes/studentorganizationRoute.js`: daftar endpoint serta proteksi API key
 - `controller/studentOrganiztioncontroller.js`: validasi dan kontrol response
 - `model/StudentOrganization.js`: schema Mongoose dan operasi MongoDB
+
+## Menggunakan MongoDB Atlas
+
+Backend mendukung MongoDB lokal maupun Atlas melalui Mongoose. File `.env` tidak dimasukkan ke Git; gunakan `.env.example` sebagai template dan buat `.env` di folder utama project.
+
+1. Di Atlas, buat cluster dan **database user**. Database user berbeda dari akun login Atlas.
+2. Pada **Network Access**, izinkan alamat IP komputer/server yang menjalankan backend. Hindari membuka akses dari semua IP untuk deployment produksi.
+3. Ambil connection string **Drivers → Node.js**, lalu isi `MONGODB_URI` di `.env`. Ganti placeholder username, password, dan host; URL-encode karakter khusus pada password.
+4. Atur `MONGODB_DB` ke nama database yang ingin digunakan, misalnya `dzaky`. Nilai ini mengambil prioritas atas nama database yang mungkin ada di URI. Jika tidak diatur, aplikasi menggunakan nama dari URI, atau `dzaky` bila URI tidak menyebut database.
+5. Isi `API_KEY` dengan nilai privat dan `ADMIN_CODE` dengan 8–32 digit. Jangan membagikan atau meng-commit `.env`.
+6. Jalankan backend dengan `npm run dev`. Jika koneksi gagal, periksa host/credential, IP allow list, dan izin database user (read/write pada database yang dipilih).
+
+Contoh format URI Atlas (gunakan nilai asli dari Atlas, jangan menyalin placeholder):
+
+```text
+mongodb+srv://<DB_USER>:<URL_ENCODED_PASSWORD>@<CLUSTER_HOST>/?retryWrites=true&w=majority&appName=<APP_NAME>
+```
+
+Konfigurasi koneksi tetap menggunakan opsi bawaan driver Mongoose, tanpa menetapkan ukuran pool atau timeout khusus.
