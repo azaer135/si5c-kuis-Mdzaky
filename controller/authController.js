@@ -1,5 +1,10 @@
 const crypto = require("crypto");
 const { User } = require("../model/userModels");
+const sessions = require("../model/AuthSession");
+
+const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const ADMIN_MAX_ATTEMPTS = 5;
+const adminLoginAttempts = new Map();
 
 function makeError(message, status = 400) {
   const error = new Error(message);
@@ -51,18 +56,72 @@ async function login(req, res, next) {
 
     const user = await User.findOne({ id }).lean();
     if (!user) throw makeError("ID pengguna tidak ditemukan. Periksa kembali atau daftar terlebih dahulu", 401);
+    const token = await sessions.create(user.id);
 
     res.status(200).json({
       status: "success",
       message: "Login berhasil",
-      data: publicUser(user)
+      data: { ...publicUser(user), token }
     });
   } catch (error) {
     next(error);
   }
 }
 
-module.exports = { register, login };
+async function logout(req, res, next) {
+  try {
+    await sessions.revoke(req.sessionToken);
+    res.status(200).json({ status: "success", message: "Logout berhasil", data: null });
+  } catch (error) {
+    next(error);
+  }
+}
+
+function secureCodeEquals(candidate, configuredCode) {
+  const candidateBuffer = Buffer.from(candidate);
+  const configuredBuffer = Buffer.from(configuredCode);
+  return candidateBuffer.length === configuredBuffer.length && crypto.timingSafeEqual(candidateBuffer, configuredBuffer);
+}
+
+async function adminLogin(req, res, next) {
+  try {
+    const configuredCode = process.env.ADMIN_CODE || "";
+    if (!/^\d{8,32}$/.test(configuredCode)) {
+      throw makeError("Login admin belum dikonfigurasi. Atur ADMIN_CODE angka (8–32 digit) di environment backend", 503);
+    }
+
+    const now = Date.now();
+    const key = req.ip;
+    const attempts = adminLoginAttempts.get(key);
+    if (attempts && now - attempts.startedAt >= ADMIN_LOGIN_WINDOW_MS) adminLoginAttempts.delete(key);
+    const current = adminLoginAttempts.get(key);
+    if (current?.count >= ADMIN_MAX_ATTEMPTS) {
+      throw makeError("Terlalu banyak percobaan. Coba lagi setelah 15 menit", 429);
+    }
+
+    const code = typeof req.body?.code === "string" ? req.body.code : "";
+    if (!secureCodeEquals(code, configuredCode)) {
+      const state = current && now - current.startedAt < ADMIN_LOGIN_WINDOW_MS
+        ? current
+        : { count: 0, startedAt: now };
+      state.count += 1;
+      adminLoginAttempts.set(key, state);
+      throw makeError("Kode admin tidak cocok", 401);
+    }
+
+    adminLoginAttempts.delete(key);
+    const token = await sessions.create("ADMIN", "admin");
+    res.status(200).json({
+      status: "success",
+      message: "Login admin berhasil",
+      data: { id: "ADMIN", nama: "Administrator", kelas: "Admin", role: "admin", token }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { register, login, adminLogin, logout };
 
 /*
  * LEGACY: autentikasi berbasis password dengan bcrypt/JWT.

@@ -116,7 +116,10 @@ export function LoginPage() {
       });
       const result = await readResponse(response);
       if (!response.ok) throw new Error(result.message || 'Login gagal');
-      localStorage.setItem('studentUser', JSON.stringify(result.data));
+      const { token, ...user } = result.data;
+      if (!token) throw new Error('Sesi login tidak diterima dari server. Coba lagi.');
+      localStorage.setItem('studentUser', JSON.stringify(user));
+      localStorage.setItem('sessionToken', token);
       navigate('/', { replace: true });
     } catch (requestError) {
       setError(requestError.message);
@@ -134,6 +137,50 @@ export function LoginPage() {
         <button className="auth-submit" type="submit" disabled={loading}>{loading ? 'Memeriksa ID...' : 'Login'}</button>
       </form>
       <p className="auth-switch">Belum memiliki ID? <Link to="/register">Daftar akun baru</Link></p>
+      <p className="auth-switch">Administrator? <Link to="/admin/login">Masuk melalui halaman admin</Link></p>
+    </AuthLayout>
+  );
+}
+
+export function AdminLoginPage() {
+  const navigate = useNavigate();
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const response = await fetch('/api/auth/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const result = await readResponse(response);
+      if (!response.ok) throw new Error(result.message || 'Login admin gagal');
+      const { token, ...user } = result.data;
+      if (!token || user.role !== 'admin') throw new Error('Sesi admin tidak valid. Coba lagi.');
+      localStorage.setItem('studentUser', JSON.stringify(user));
+      localStorage.setItem('sessionToken', token);
+      navigate('/', { replace: true });
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <AuthLayout eyebrow="AKSES ADMINISTRATOR" title="Login admin" description="Masukkan kode angka khusus yang dikonfigurasi pemilik server.">
+      <form className="auth-form" onSubmit={handleSubmit}>
+        <label htmlFor="admin-code">Kode admin</label>
+        <input id="admin-code" type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]{8,32}" minLength="8" maxLength="32" required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 32))} placeholder="Minimal 8 angka" />
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        <button className="auth-submit" type="submit" disabled={loading}>{loading ? 'Memeriksa kode...' : 'Masuk sebagai admin'}</button>
+      </form>
+      <p className="auth-switch"><Link to="/login">Kembali ke login mahasiswa</Link></p>
     </AuthLayout>
   );
 }
@@ -145,5 +192,11 @@ export function RequireLogin({ children }) {
   } catch {
     localStorage.removeItem('studentUser');
   }
-  return user?.id ? children : <Navigate to="/login" replace />;
+  const hasSession = Boolean(localStorage.getItem('sessionToken'));
+  if (!user?.id || !hasSession) {
+    localStorage.removeItem('studentUser');
+    localStorage.removeItem('sessionToken');
+    return <Navigate to="/login" replace />;
+  }
+  return children;
 }

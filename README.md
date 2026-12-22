@@ -84,7 +84,52 @@ Mengembalikan array data langsung, tanpa status atau message.
 GET /student-organizations?jenis=seni
 ```
 
-Menggunakan `req.query.jenis` untuk mengambil data yang jenisnya sesuai.
+Filter lama `jenis` tetap didukung. Data organisasi sekarang menyimpan referensi `kategoriId` dan respons list menyertakan objek `kategori`.
+
+### CRUD kategori
+
+Kategori disimpan terpisah pada collection MongoDB `categories`. Daftar kategori bisa dibaca melalui:
+
+```text
+GET /categories
+GET /categories/:id
+```
+
+Mutasi kategori memerlukan header `x-api-key`:
+
+```text
+POST /categories
+PUT /categories/:id
+DELETE /categories/:id
+```
+
+Contoh body kategori:
+
+```json
+{
+  "nama": "Lingkungan",
+  "slug": "lingkungan",
+  "icon": "🌱"
+}
+```
+
+Kategori yang masih dipakai organisasi tidak dapat dihapus (HTTP **409**). Nama dan slug dapat diperbarui tanpa memutus hubungan organisasi.
+Ikon kategori dipilih dari 10 ikon yang disediakan, bukan diisi sebagai teks bebas.
+
+### Hubungan kategori-organisasi
+
+Saat membuat organisasi, kirim `kategoriId` dari response `GET /categories`:
+
+```json
+{
+  "nama": "UKM Pecinta Alam",
+  "kategoriId": "ID_KATEGORI",
+  "ketua": "Nadia Putri",
+  "jumlahAnggota": 12
+}
+```
+
+Frontend memuat kategori dari API untuk filter, label daftar, dan pilihan kategori organisasi. Tombol **Kelola kategori** menyediakan tambah, edit, dan hapus.
 
 ### Menampilkan satu organisasi
 
@@ -115,6 +160,7 @@ Contoh body:
 ```
 
 Berhasil menghasilkan status **201** dan ID baru otomatis.
+Pembuatan harus dilakukan oleh pengguna yang sudah login; server mencatat ID pembuat dari sesi dan bukan dari body request.
 
 ### Mengubah seluruh data organisasi
 
@@ -133,6 +179,8 @@ Menggantikan seluruh field organisasi pada ID tertentu.
 ```text
 DELETE /student-organizations/:id
 ```
+
+Penghapusan memerlukan sesi login dan hanya pembuat kegiatan yang boleh melakukannya. Pengguna lain menerima status **403**. Sesi diterbitkan ketika login, berlaku selama tujuh hari, dan dikirim sebagai header `Authorization: Bearer <token>`.
 
 Berhasil mengembalikan:
 
@@ -163,6 +211,25 @@ POST /student-organizations/:id/leave
 Mengurangi `jumlahAnggota` sebanyak satu.
 
 Jumlah anggota tidak akan dikurangi menjadi angka negatif.
+Setiap aksi Bergabung/Keluar sekarang disimpan sebagai record pada collection `memberships` dan memerlukan sesi login. Satu pengguna hanya dapat bergabung satu kali pada organisasi yang sama.
+
+### Halaman anggota
+
+Menu **Anggota** menampilkan direktori mahasiswa yang bergabung ke organisasi, nama/kelas, organisasi, kategori, dan tanggal bergabung. Daftar dapat dicari dan difilter ke keanggotaan pengguna yang sedang login.
+
+```text
+GET /members
+DELETE /members/:id
+```
+
+Daftar anggota memerlukan header sesi `Authorization: Bearer <token>`. Menghapus anggota memerlukan sesi admin. Record keanggotaan baru tercatat sejak fitur ini aktif; jumlah anggota awal yang tersimpan di organisasi tidak otomatis membuat daftar mahasiswa.
+
+## Login dan kewenangan admin
+
+- Atur `ADMIN_CODE` pada file `.env` lokal server dengan kode rahasia 8–32 digit. Jangan masukkan kode asli ke Git, frontend, atau chat.
+- Admin masuk melalui `/admin/login`. Kode hanya diperiksa di backend; aplikasi tidak menyediakan fitur untuk mengubahnya. Operator server dapat menggantinya dengan mengubah environment variable secara manual.
+- Maksimal lima percobaan login admin per alamat IP dalam 15 menit. Gunakan HTTPS jika aplikasi dipasang di luar komputer lokal.
+- Sesi admin dapat menghapus kegiatan apa pun dan mengeluarkan anggota dari direktori. Permintaan dari pengguna non-admin ditolak server dengan HTTP **403**.
 
 ## Fungsi Frontend
 

@@ -6,6 +6,8 @@ const mongoose = require("mongoose");
 
 const logger = require("./middleware/logger");
 const organizationRoutes = require("./routes/studentorganizationRoute");
+const categoryRoutes = require("./routes/categoriesRoute");
+const membersRoutes = require("./routes/membersRoute");
 const authRoutes = require("./routes/authRoutes");
 const organizationModel = require("./model/StudentOrganization");
 const userModel = require("./model/userModels");
@@ -30,10 +32,19 @@ app.get("/", (req, res) => {
     message: "RESTful API Student Organizations berjalan",
     endpoints: [
       "GET /student-organizations",
+      "GET /categories",
+      "GET /members",
+      "DELETE /members/:id",
+      "GET /categories/:id",
+      "POST /categories",
+      "PUT /categories/:id",
+      "DELETE /categories/:id",
       "GET /student-organizations?jenis=seni",
       "GET /student-organizations/:id",
       "POST /auth/register",
       "POST /auth/login",
+      "POST /auth/admin/login",
+      "POST /auth/logout",
       "POST /student-organizations",
       "PUT /student-organizations/:id",
       "DELETE /student-organizations/:id",
@@ -44,6 +55,8 @@ app.get("/", (req, res) => {
 });
 
 app.use("/student-organizations", organizationRoutes);
+app.use("/categories", categoryRoutes);
+app.use("/members", membersRoutes);
 app.use("/auth", authRoutes);
 
 app.use(notFound);
@@ -57,6 +70,9 @@ async function startServer() {
 
   const databaseName = process.env.MONGODB_DB || "dzaky";
   await mongoose.connect(mongoUri, { dbName: databaseName });
+  await require("./model/AuthSession").initialize();
+  await require("./model/Membership").initialize();
+  await require("./model/Category").initialize();
   await organizationModel.initialize();
   await userModel.initialize();
   console.log(`Berhasil terhubung ke MongoDB (database: ${databaseName})`);
